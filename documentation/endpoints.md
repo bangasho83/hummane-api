@@ -114,7 +114,7 @@ curl -X GET "$BASE_URL/companies/api-key" \
   -H "Authorization: Bearer $TOKEN"
 
 ## Employees
-Access rules: any signed-in user can list and read employees. Members see full details for their own record and a limited entry for everyone else (`salary`, `dob`, `gender`, `personalDetails`, `statusHistory` and `userId` are hidden). `POST` and `DELETE` are admin/owner only. A member can `PUT` only their own record and only `photoUrl`; admins can update any field.
+Access rules: any signed-in user can list and read employees. Members see full details for their own record and a limited entry for everyone else (`salary`, `gender`, `personalDetails`, `statusHistory` and `userId` are hidden, and the year of `dob` is replaced with `2000` so birthdays can be shown without revealing age). `POST` and `DELETE` are admin/owner only. A member can `PUT` only their own record and only `photoUrl`; admins can update any field.
 
 ### POST /employees
 curl -X POST "$BASE_URL/employees" \

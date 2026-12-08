@@ -25,9 +25,12 @@ test('members see full detail for themselves and a limited entry for other emplo
 
     assert.equal(mine.salary, 1000);
     assert.equal(other.name, 'Other');
-    for (const field of ['salary', 'dob', 'gender', 'personalDetails', 'statusHistory', 'userId']) {
+    for (const field of ['salary', 'gender', 'personalDetails', 'statusHistory', 'userId']) {
         assert.equal(field in other, false, `${field} must be hidden`);
     }
+    // Birthday month/day stay visible for the birthdays widget; the birth year is hidden.
+    assert.equal(other.dob, '2000-02-02');
+    assert.equal(mine.dob, '1990-01-01');
     const one = (await employeesController().findOne('emp-2', member)) as any;
     assert.equal('salary' in one, false);
 });
