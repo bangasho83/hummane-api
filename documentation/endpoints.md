@@ -114,6 +114,8 @@ curl -X GET "$BASE_URL/companies/api-key" \
   -H "Authorization: Bearer $TOKEN"
 
 ## Employees
+Access rules: any signed-in user can list and read employees. Members see full details for their own record and a limited entry for everyone else (`salary`, `dob`, `gender`, `personalDetails`, `statusHistory` and `userId` are hidden). `POST` and `DELETE` are admin/owner only. A member can `PUT` only their own record and only `photoUrl`; admins can update any field.
+
 ### POST /employees
 curl -X POST "$BASE_URL/employees" \
   -H "Authorization: Bearer $TOKEN" \
@@ -285,6 +287,8 @@ curl -X DELETE "$BASE_URL/leave-types/YOUR_LEAVE_TYPE_ID" \
   -H "Authorization: Bearer $TOKEN"
 
 ## Leave Records
+Access rules: members can apply for, edit and delete only their own leave. `GET /leaves` returns company-wide leave dates and types so availability can be shown, but other employees' `note` and `documents` are hidden from members, and `summary` (quota) is returned only for your own `employeeId` unless you are an admin/owner.
+
 ### POST /leaves
 curl -X POST "$BASE_URL/leaves" \
   -H "Authorization: Bearer $TOKEN" \
@@ -615,6 +619,9 @@ curl -X POST "$BASE_URL/resource-templates" \
 ### GET /resource-templates?activeOnly=true
 Returns reusable templates for the current company.
 
+### GET /resource-templates/:id
+Returns one template for the current company.
+
 ### PUT /resource-templates/:id
 Updates template defaults. Existing resources retain their copied values.
 
@@ -733,6 +740,42 @@ curl -X POST "$BASE_URL/public/applicants" \
   }'
 ```
 
+## OKRs
+All OKR endpoints require `Authorization: Bearer <token>` and are scoped to the authenticated user's company. A cycle is a time-boxed company goal (`status`: `draft` | `active` | `archived`). Objectives belong to a cycle and are either `team` (department) or `individual` (employee); `status` is `upcoming` | `in_progress` | `completed`.
+
+### GET /okrs/active
+Returns the active cycle for the company.
+
+### GET /okrs/active/board
+Returns the active cycle with department team objectives, their individual objectives and rolled-up progress. Returns `null` if there is no active cycle.
+
+### GET /okrs/cycles/:id/board
+Same board for a specific cycle.
+
+### POST /okrs/cycles
+curl -X POST "$BASE_URL/okrs/cycles" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"headline":"Grow revenue 30%","description":"FY27 company goal","targetValue":30,"unit":"%","targetDate":"2027-12-31","status":"active"}'
+
+### PUT /okrs/cycles/:id
+Updates a cycle. Body takes the same fields as `POST /okrs/cycles`.
+
+### POST /okrs/objectives
+curl -X POST "$BASE_URL/okrs/objectives" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"cycleId":"YOUR_CYCLE_ID","level":"individual","parentObjectiveId":"TEAM_OBJECTIVE_ID","employeeId":"YOUR_EMPLOYEE_ID","headline":"Ship onboarding flow","targetValue":100,"unit":"%","dueDate":"2027-06-30","keyResults":[{"title":"Launch beta","startValue":0,"targetValue":100,"dueDate":"2027-03-31"}]}'
+
+Fields: `cycleId`, `level` (`team` | `individual`), `parentObjectiveId`, `departmentId`, `employeeId`, `headline`, `description`, `currentValue`, `targetValue`, `unit`, `dueDate`, `status`, `keyResults[]` (`id`, `title`, `description`, `unit`, `startValue`, `currentValue`, `targetValue`, `dueDate`, `status`), `note`.
+
+### PUT /okrs/objectives/:id
+Updates an objective and its key results. Body takes the same fields as `POST /okrs/objectives`.
+
+### DELETE /okrs/objectives/:id
+curl -X DELETE "$BASE_URL/okrs/objectives/YOUR_OBJECTIVE_ID" \
+  -H "Authorization: Bearer $TOKEN"
+
 ## Tasks API
 All task endpoints require `Authorization: Bearer <token>` and are scoped to the authenticated user's company.
 
@@ -768,6 +811,12 @@ Update status, priority, title, description, assignee, due date, labels, or pare
 
 ### POST /tasks/:id/comments
 Add a comment. Body: `{ "body": "Useful context" }`.
+
+### GET /task-projects/:id
+Fetch one project. The caller must be a member of the project.
+
+### PATCH /task-projects/:id
+Update a project. Body accepts any of `name`, `description`, `color`, `parentProjectId`.
 
 ### Project membership
 - `GET /task-projects/:id/members` — list project members

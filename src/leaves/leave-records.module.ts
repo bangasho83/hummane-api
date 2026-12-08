@@ -1,4 +1,4 @@
-import { BadRequestException, InternalServerErrorException, Module, Controller, Get, Post, Body, Param, Put, Delete, UseGuards, Injectable, Query, Req } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, InternalServerErrorException, Module, Controller, Get, Post, Body, Param, Put, Delete, UseGuards, Injectable, Query, Req } from '@nestjs/common';
 import { AuthGuard } from '../auth/auth.guard';
 import { CompanyGuard } from '../auth/company.guard';
 import { EmployeesService } from '../employees/employees.service';
@@ -11,6 +11,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { parseLimit } from '../utils/pagination';
 import { PostgresService } from '../postgres/postgres.service';
 import { PoolClient } from 'pg';
+import { isAdminUser, scopeLeaveForUser } from '../auth/roles';
 
 @Injectable()
 export class LeaveRecordsService {
@@ -558,6 +559,11 @@ export class LeaveRecordsController {
         // 1. Force companyId from token
         data.companyId = user.companyId;
 
+        // Members can only apply for leave on their own behalf
+        if (!isAdminUser(user) && data.employeeId !== user.employeeId) {
+            throw new ForbiddenException('You can only apply for your own leave');
+        }
+
         // 2. Validate and retrieve clean data
         const v = LeaveRecordSchema.safeParse(data);
         if (!v.success) {
@@ -679,31 +685,44 @@ export class LeaveRecordsController {
             endDate,
         );
 
+        // Quota summaries are only returned for the caller's own employee unless admin
         let summary = null;
-        if (employeeId) {
+        if (employeeId && (isAdminUser(req.user) || employeeId === req.user.employeeId)) {
             summary = await this.service.getQuotaSummary(companyId, employeeId, year);
         }
 
         return {
-            records,
+            records: records.map((record) => scopeLeaveForUser(record, req.user)),
             summary,
         };
     }
 
+    private async requireLeaveAccess(id: string, req) {
+        const leave = await this.service.findOne(id, req.user.companyId);
+        if (leave && !isAdminUser(req.user) && leave.employeeId !== req.user.employeeId) {
+            throw new ForbiddenException('You can only access your own leave records');
+        }
+        return leave;
+    }
+
     @Get(':id')
-    findOne(@Param('id') id: string, @Req() req) {
-        return this.service.findOne(id, req.user.companyId);
+    async findOne(@Param('id') id: string, @Req() req) {
+        const leave = await this.service.findOne(id, req.user.companyId);
+        return leave ? scopeLeaveForUser(leave, req.user) : leave;
     }
 
     @Put(':id')
-    update(@Param('id') id: string, @Body() data: Partial<LeaveRecord>, @Req() req) {
+    async update(@Param('id') id: string, @Body() data: Partial<LeaveRecord>, @Req() req) {
+        await this.requireLeaveAccess(id, req);
         const updateData = { ...data };
         delete (updateData as Partial<LeaveRecord>).companyId;
+        if (!isAdminUser(req.user)) delete (updateData as Partial<LeaveRecord>).employeeId;
         return this.service.update(id, updateData, req.user.companyId);
     }
 
     @Delete(':id')
-    remove(@Param('id') id: string, @Req() req) {
+    async remove(@Param('id') id: string, @Req() req) {
+        await this.requireLeaveAccess(id, req);
         return this.service.delete(id, req.user.companyId);
     }
 }
