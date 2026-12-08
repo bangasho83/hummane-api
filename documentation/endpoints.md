@@ -328,10 +328,6 @@ Responses include `leaveDays` for each leave record (explicit per-date entries).
 `leaveDays` excludes `amount` to avoid confusion; use the parent record for totals.
 For `Day` unit, the API computes `amount` as the total number of working days in the range.
 
-### GET /leaves
-curl -X GET "$BASE_URL/leaves" \
-  -H "Authorization: Bearer $TOKEN"
-
 ### GET /leaves/:id
 curl -X GET "$BASE_URL/leaves/YOUR_LEAVE_ID" \
   -H "Authorization: Bearer $TOKEN"
@@ -605,29 +601,6 @@ Field reference:
 - `details`: free-form JSON (brand, model, warranty, invoice number, seats, notes)
 - `resourceTemplateId`: optional reusable subscription/resource template reference. Template defaults are copied into the resource at creation time.
 
-## Resource Templates
-Templates are company-scoped reusable defaults. Archived templates remain linked to existing resources but cannot be used for new resources.
-
-### POST /resource-templates
-```bash
-curl -X POST "$BASE_URL/resource-templates" \
-  -H "Authorization: Bearer $TOKEN" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Claude.ai","resourceType":"subscription","category":"Software & Subscriptions","defaultCostAmount":25,"defaultCostType":"recurring"}'
-```
-
-### GET /resource-templates?activeOnly=true
-Returns reusable templates for the current company.
-
-### GET /resource-templates/:id
-Returns one template for the current company.
-
-### PUT /resource-templates/:id
-Updates template defaults. Existing resources retain their copied values.
-
-### DELETE /resource-templates/:id
-Archives the template; it is not physically deleted.
-
 ### POST /resources (asset assigned to an employee)
 curl -X POST "$BASE_URL/resources" \
   -H "Authorization: Bearer $TOKEN" \
@@ -702,6 +675,51 @@ curl -X PATCH "$BASE_URL/resources/YOUR_RESOURCE_ID/assignment" \
 curl -X DELETE "$BASE_URL/resources/YOUR_RESOURCE_ID" \
   -H "Authorization: Bearer $TOKEN"
 
+## Resource Templates
+Templates are company-scoped reusable defaults. Archived templates remain linked to existing resources but cannot be used for new resources.
+
+### POST /resource-templates
+```bash
+curl -X POST "$BASE_URL/resource-templates" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Claude.ai","resourceType":"subscription","category":"Software & Subscriptions","defaultCostAmount":25,"defaultCostType":"recurring"}'
+```
+
+### GET /resource-templates?activeOnly=true
+Returns reusable templates for the current company.
+
+```bash
+curl -X GET "$BASE_URL/resource-templates?activeOnly=true" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### GET /resource-templates/:id
+Returns one template for the current company.
+
+```bash
+curl -X GET "$BASE_URL/resource-templates/YOUR_TEMPLATE_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### PUT /resource-templates/:id
+Updates template defaults. Existing resources retain their copied values.
+
+```bash
+curl -X PUT "$BASE_URL/resource-templates/YOUR_TEMPLATE_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"defaultCostAmount":30}'
+```
+
+### DELETE /resource-templates/:id
+Archives the template; it is not physically deleted.
+
+```bash
+curl -X DELETE "$BASE_URL/resource-templates/YOUR_TEMPLATE_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ## Public API
 Public endpoints for use on external company portals. Authentication is handled via the `x-api-key` header.
 
@@ -711,14 +729,20 @@ Fetch all open jobs for a company.
 ```bash
 curl -X GET "$BASE_URL/public/jobs" \
   -H "x-api-key: YOUR_API_KEY"
+```
 
 ### GET /public/jobs?jobId=...
 Fetch a specific job by its ID.
+
+```bash
 curl -X GET "$BASE_URL/public/jobs?jobId=YOUR_JOB_ID" \
   -H "x-api-key: YOUR_API_KEY"
+```
 
 ### GET /public/jobs (With Filters)
 Filter jobs by city, country, employment mode, type, or department.
+
+```bash
 curl -X GET "$BASE_URL/public/jobs?city=London&employmentMode=Remote&employmentType=Full-time" \
   -H "x-api-key: YOUR_API_KEY"
 ```
@@ -746,81 +770,184 @@ All OKR endpoints require `Authorization: Bearer <token>` and are scoped to the 
 ### GET /okrs/active
 Returns the active cycle for the company.
 
+```bash
+curl -X GET "$BASE_URL/okrs/active" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ### GET /okrs/active/board
 Returns the active cycle with department team objectives, their individual objectives and rolled-up progress. Returns `null` if there is no active cycle.
+
+```bash
+curl -X GET "$BASE_URL/okrs/active/board" \
+  -H "Authorization: Bearer $TOKEN"
+```
 
 ### GET /okrs/cycles/:id/board
 Same board for a specific cycle.
 
+```bash
+curl -X GET "$BASE_URL/okrs/cycles/YOUR_CYCLE_ID/board" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ### POST /okrs/cycles
+```bash
 curl -X POST "$BASE_URL/okrs/cycles" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"headline":"Grow revenue 30%","description":"FY27 company goal","targetValue":30,"unit":"%","targetDate":"2027-12-31","status":"active"}'
+```
 
 ### PUT /okrs/cycles/:id
 Updates a cycle. Body takes the same fields as `POST /okrs/cycles`.
 
+```bash
+curl -X PUT "$BASE_URL/okrs/cycles/YOUR_CYCLE_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"status":"archived"}'
+```
+
 ### POST /okrs/objectives
+Fields: `cycleId`, `level` (`team` | `individual`), `parentObjectiveId`, `departmentId`, `employeeId`, `headline`, `description`, `currentValue`, `targetValue`, `unit`, `dueDate`, `status`, `keyResults[]` (`id`, `title`, `description`, `unit`, `startValue`, `currentValue`, `targetValue`, `dueDate`, `status`), `note`.
+
+```bash
 curl -X POST "$BASE_URL/okrs/objectives" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"cycleId":"YOUR_CYCLE_ID","level":"individual","parentObjectiveId":"TEAM_OBJECTIVE_ID","employeeId":"YOUR_EMPLOYEE_ID","headline":"Ship onboarding flow","targetValue":100,"unit":"%","dueDate":"2027-06-30","keyResults":[{"title":"Launch beta","startValue":0,"targetValue":100,"dueDate":"2027-03-31"}]}'
-
-Fields: `cycleId`, `level` (`team` | `individual`), `parentObjectiveId`, `departmentId`, `employeeId`, `headline`, `description`, `currentValue`, `targetValue`, `unit`, `dueDate`, `status`, `keyResults[]` (`id`, `title`, `description`, `unit`, `startValue`, `currentValue`, `targetValue`, `dueDate`, `status`), `note`.
+```
 
 ### PUT /okrs/objectives/:id
 Updates an objective and its key results. Body takes the same fields as `POST /okrs/objectives`.
 
+```bash
+curl -X PUT "$BASE_URL/okrs/objectives/YOUR_OBJECTIVE_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"currentValue":40,"status":"in_progress"}'
+```
+
 ### DELETE /okrs/objectives/:id
+```bash
 curl -X DELETE "$BASE_URL/okrs/objectives/YOUR_OBJECTIVE_ID" \
   -H "Authorization: Bearer $TOKEN"
+```
 
 ## Tasks API
-All task endpoints require `Authorization: Bearer <token>` and are scoped to the authenticated user's company.
+All task endpoints require `Authorization: Bearer <token>` and are scoped to the authenticated user's company. Task `status` is `todo` | `in_progress` | `blocked` | `done`; `priority` is `low` | `normal` | `high` | `urgent`.
 
 ### GET /task-projects
 List projects for the company, including `parentProjectId` for nested projects.
 
+```bash
+curl -X GET "$BASE_URL/task-projects" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ### POST /task-projects
-Create a project. Body: `{ "name": "Website refresh", "description": "...", "color": "#2563eb", "parentProjectId": null }`.
+Create a project.
+
+```bash
+curl -X POST "$BASE_URL/task-projects" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Website refresh","description":"Q4 redesign","color":"#2563eb","parentProjectId":null}'
+```
+
+### GET /task-projects/:id
+Fetch one project. The caller must be a member of the project.
+
+```bash
+curl -X GET "$BASE_URL/task-projects/YOUR_PROJECT_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### PATCH /task-projects/:id
+Update a project. Body accepts any of `name`, `description`, `color`, `parentProjectId`.
+
+```bash
+curl -X PATCH "$BASE_URL/task-projects/YOUR_PROJECT_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"name":"Website refresh v2"}'
+```
+
+### DELETE /task-projects/:id
+Archives the project; it is not physically deleted.
+
+```bash
+curl -X DELETE "$BASE_URL/task-projects/YOUR_PROJECT_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### GET /task-projects/:id/members
+List the employees who are members of a project.
+
+```bash
+curl -X GET "$BASE_URL/task-projects/YOUR_PROJECT_ID/members" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### POST /task-projects/:id/members/:employeeId
+Add an employee to a project.
+
+```bash
+curl -X POST "$BASE_URL/task-projects/YOUR_PROJECT_ID/members/YOUR_EMPLOYEE_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### DELETE /task-projects/:id/members/:employeeId
+Remove an employee from a project.
+
+```bash
+curl -X DELETE "$BASE_URL/task-projects/YOUR_PROJECT_ID/members/YOUR_EMPLOYEE_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
 
 ### GET /tasks?scope=my|all&projectId=...&status=...&search=...
 List tasks. The response includes nested subtask summaries and JSONB comments.
 
+```bash
+curl -X GET "$BASE_URL/tasks?scope=my&status=todo" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ### POST /tasks
 Create a task or subtask. For a subtask, include `parentTaskId`.
 
-```json
-{
-  "projectId": "PROJECT_UUID",
-  "parentTaskId": null,
-  "title": "Review homepage copy",
-  "description": "Read the draft and leave useful context.",
-  "priority": "high",
-  "dueDate": "2026-10-02",
-  "labels": ["Content"]
-}
+```bash
+curl -X POST "$BASE_URL/tasks" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"projectId":"PROJECT_UUID","parentTaskId":null,"title":"Review homepage copy","description":"Read the draft and leave useful context.","priority":"high","dueDate":"2026-10-02","labels":["Content"]}'
 ```
 
 ### GET /tasks/:id
 Fetch one task with its subtask summaries and comments.
 
+```bash
+curl -X GET "$BASE_URL/tasks/YOUR_TASK_ID" \
+  -H "Authorization: Bearer $TOKEN"
+```
+
 ### PATCH /tasks/:id
 Update status, priority, title, description, assignee, due date, labels, or parent task.
 
+```bash
+curl -X PATCH "$BASE_URL/tasks/YOUR_TASK_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"status":"in_progress","assigneeId":"YOUR_EMPLOYEE_ID"}'
+```
+
 ### POST /tasks/:id/comments
-Add a comment. Body: `{ "body": "Useful context" }`.
+Add a comment to a task.
 
-### GET /task-projects/:id
-Fetch one project. The caller must be a member of the project.
-
-### PATCH /task-projects/:id
-Update a project. Body accepts any of `name`, `description`, `color`, `parentProjectId`.
-
-### Project membership
-- `GET /task-projects/:id/members` — list project members
-- `POST /task-projects/:id/members/:employeeId` — add a member
-- `DELETE /task-projects/:id/members/:employeeId` — remove a member
-- `DELETE /task-projects/:id` — archive a project
-
+```bash
+curl -X POST "$BASE_URL/tasks/YOUR_TASK_ID/comments" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"body":"Useful context"}'
+```
