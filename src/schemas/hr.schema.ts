@@ -259,6 +259,36 @@ export const HolidaySchema = z.object({
     updatedAt: TimestampSchema.optional(),
 });
 
+export const AttendanceSourceEnum = z.enum(['web', 'mobile', 'manual']);
+
+const AttendanceDateTimeSchema = z.string().datetime({ offset: true });
+
+export const AttendanceBaseSchema = z.object({
+    id: z.string().optional(),
+    companyId: z.string().min(1),
+    employeeId: z.string().min(1),
+    date: IsoDateSchema,
+    checkInAt: AttendanceDateTimeSchema,
+    checkOutAt: AttendanceDateTimeSchema.nullable().optional(),
+    source: AttendanceSourceEnum.default('manual'),
+    note: z.string().max(1000).nullable().optional(),
+    createdAt: TimestampSchema.optional(),
+    updatedAt: TimestampSchema.optional(),
+});
+
+export const AttendanceSchema = AttendanceBaseSchema.refine(
+    (data) => !data.checkOutAt || new Date(data.checkOutAt) >= new Date(data.checkInAt),
+    { message: 'checkOutAt must not be before checkInAt', path: ['checkOutAt'] },
+);
+
+export const AttendanceActionSchema = z.object({
+    date: IsoDateSchema.optional(),
+    source: AttendanceSourceEnum.optional(),
+    note: z.string().max(1000).optional(),
+});
+
+export type Attendance = z.infer<typeof AttendanceSchema>;
+
 export type Applicant = z.infer<typeof ApplicantSchema>;
 export type LeaveType = z.infer<typeof LeaveTypeSchema>;
 export type LeaveRecord = z.infer<typeof LeaveRecordSchema>;

@@ -342,6 +342,51 @@ curl -X PUT "$BASE_URL/leaves/YOUR_LEAVE_ID" \
 curl -X DELETE "$BASE_URL/leaves/YOUR_LEAVE_ID" \
   -H "Authorization: Bearer $TOKEN"
 
+## Attendance
+Members can only read their own records. Create, update and delete are admin/owner only.
+
+### POST /attendance/check-in
+Checks in the authenticated employee. `date` (YYYY-MM-DD), `source` (`web` | `mobile`) and `note` are optional. Returns 409 if the employee already checked in for that date.
+curl -X POST "$BASE_URL/attendance/check-in" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"source":"mobile"}'
+
+### POST /attendance/check-out
+Closes the authenticated employee's latest open check-in. Returns 400 if none is open.
+curl -X POST "$BASE_URL/attendance/check-out" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"note":"Done for the day"}'
+
+### POST /attendance
+Admin/owner only. Manually creates a record.
+curl -X POST "$BASE_URL/attendance" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"employeeId":"YOUR_EMPLOYEE_ID","date":"2026-12-08","checkInAt":"2026-12-08T09:00:00Z","checkOutAt":"2026-12-08T17:00:00Z"}'
+
+### GET /attendance
+Query: `employeeId` (admin/owner only; members are always scoped to themselves), `startDate`, `endDate`, `limit`.
+curl -X GET "$BASE_URL/attendance?startDate=2026-12-01&endDate=2026-12-31" \
+  -H "Authorization: Bearer $TOKEN"
+
+### GET /attendance/:id
+curl -X GET "$BASE_URL/attendance/YOUR_ATTENDANCE_ID" \
+  -H "Authorization: Bearer $TOKEN"
+
+### PUT /attendance/:id
+Admin/owner only.
+curl -X PUT "$BASE_URL/attendance/YOUR_ATTENDANCE_ID" \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"checkOutAt":"2026-12-08T17:30:00Z","note":"Corrected"}'
+
+### DELETE /attendance/:id
+Admin/owner only.
+curl -X DELETE "$BASE_URL/attendance/YOUR_ATTENDANCE_ID" \
+  -H "Authorization: Bearer $TOKEN"
+
 ## Holidays
 ### POST /holidays
 curl -X POST "$BASE_URL/holidays" \

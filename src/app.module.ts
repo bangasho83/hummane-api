@@ -24,6 +24,7 @@ import { ResourceTemplatesModule } from './resources/resource-templates.module';
 import { ResourcesModule } from './resources/resources.module';
 import { OkrsModule } from './okrs/okrs.module';
 import { TasksModule } from './tasks/tasks.module';
+import { AttendanceModule } from './attendance/attendance.module';
 
 @Module({
     imports: [
@@ -54,6 +55,7 @@ import { TasksModule } from './tasks/tasks.module';
         ResourcesModule,
         OkrsModule,
         TasksModule,
+        AttendanceModule,
     ],
     controllers: [],
     providers: [],
